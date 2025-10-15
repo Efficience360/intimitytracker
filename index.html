@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Tracker d'intimité — À DEUX</title>
+<style>
+  :root{
+    --bg:#FBF9F6; --card:#fff; --muted:#6b6b6b; --accent:#C97A5A; --accent-2:#A3B18A;
+    --glass: rgba(255,255,255,0.6);
+  }
+  *{box-sizing:border-box;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial}
+  body{margin:0;background:linear-gradient(180deg,#fff 0%,var(--bg) 100%);color:#222;padding:20px}
+  .wrap{max-width:980px;margin:0 auto}
+  header{display:flex;gap:16px;align-items:center;margin-bottom:18px}
+  header img{width:64px;height:64px;border-radius:12px;object-fit:cover;box-shadow:0 6px 20px rgba(0,0,0,0.08)}
+  h1{margin:0;font-size:20px}
+  p.lead{margin:0;color:var(--muted);font-size:13px}
+  .grid{display:grid;grid-template-columns:1fr 360px;gap:18px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);padding:14px;border-radius:14px;box-shadow:0 6px 24px rgba(15,15,15,0.04)}
+  form .row{display:flex;gap:8px;margin-bottom:8px}
+  label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+  input[type="text"], input[type="date"], select, textarea, input[type="number"]{
+    width:100%;padding:8px;border-radius:8px;border:1px solid #e6e6e6;background:transparent
+  }
+  textarea{min-height:80px;resize:vertical}
+  button{background:var(--accent);color:#fff;border:0;padding:10px 12px;border-radius:10px;cursor:pointer}
+  button.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+  .stats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .stat{flex:1 1 120px;background:linear-gradient(180deg,rgba(255,255,255,0.6),var(--glass));padding:10px;border-radius:10px;text-align:center}
+  .small{font-size:12px;color:var(--muted)}
+  .entries{margin-top:12px;display:grid;gap:10px}
+  .entry{display:flex;gap:12px;align-items:flex-start;padding:10px;border-radius:10px;border:1px dashed #eee}
+  .thumb{width:72px;height:72px;border-radius:8px;object-fit:cover;background:#f2f2f2;flex:0 0 72px}
+  .entry-body{flex:1}
+  .meta{font-size:12px;color:var(--muted);display:flex;gap:10px;align-items:center}
+  .chip{padding:6px 8px;border-radius:999px;background:rgba(0,0,0,0.04);font-size:12px}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+  .filter-row{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+  .btn-danger{background:#E06C75}
+  footer{margin-top:18px;font-size:12px;color:var(--muted);text-align:center}
+  .note{background:linear-gradient(90deg,#fff,#fbfbfb);padding:8px;border-radius:8px;border:1px solid #f0f0f0;margin-bottom:10px}
+  .inline{display:inline-flex;gap:8px;align-items:center}
+  input[type="file"]{padding:6px}
+  .muted-note{font-size:12px;color:var(--muted)}
+  .note-emoji{font-size:22px; margin-right:8px}
+  .pill{padding:6px 10px;border-radius:999px;background:#f7f7f7;border:1px solid #eee}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><rect rx='18' width='120' height='120' fill='%23C97A5A'/></svg>" alt="logo" />
+    <div>
+      <h1>À DEUX — Tracker d'intimité</h1>
+      <p class="lead">Suivi privé et ludique de la connexion : rapports, humeur, photos, souvenirs. Sauvegarde locale + export CSV.</p>
+    </div>
+  </header>
+
+  <main class="grid">
+    <!-- LEFT: main actions + entries -->
+    <section>
+      <div class="card" id="addCard" aria-labelledby="formTitle">
+        <h3 id="formTitle">Ajouter une entrée</h3>
+        <p class="small">Note rapide — tout est privé. Les données restent dans ton navigateur.</p>
+        <form id="entryForm" autocomplete="off">
+          <div class="row">
+            <div style="flex:1">
+              <label>Date</label>
+              <input type="date" id="date" required />
+            </div>
+            <div style="width:140px">
+              <label>Type</label>
+              <select id="type">
+                <option value="connect">Connexion (discussion)</option>
+                <option value="intime">Intime (rapport)</option>
+                <option value="projet">Projet à 2</option>
+                <option value="surprise">Surprise / Date</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row">
+            <div style="flex:1">
+              <label>Humeur après</label>
+              <select id="mood">
+                <option value="😊">😊 Heureux·se</option>
+                <option value="❤️">❤️ Amoureux·se</option>
+                <option value="😌">😌 Apaisé·e</option>
+                <option value="🤔">🤔 Réfléchi·e</option>
+                <option value="😕">😕 Besoin d'en parler</option>
+              </select>
+            </div>
+            <div style="width:160px">
+              <label>Score intime (0–10)</label>
+              <input id="score" type="number" min="0" max="10" value="8" />
+            </div>
+          </div>
+
+          <div style="margin-bottom:8px">
+            <label>Note / Anecdote</label>
+            <textarea id="note" placeholder="Quelques mots, souvenir, ce qui a fonctionné..."></textarea>
+          </div>
+
+          <div class="row">
+            <div style="flex:1">
+              <label>Ajouter une photo (optionnel)</label>
+              <input id="photo" type="file" accept="image/*" />
+            </div>
+            <div style="width:120px;align-self:flex-end">
+              <button type="submit">Ajouter</button>
+            </div>
+          </div>
+        </form>
+
+        <div class="controls" style="margin-top:12px">
+          <button id="quickIntim" class="ghost">+ Marquer intime rapide</button>
+          <button id="undoLast" class="ghost">Annuler dernière</button>
+          <button id="clearAll" class="btn-danger">Supprimer tout</button>
+        </div>
+      </div>
+
+      <div style="height:14px"></div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3 style="margin:0">Historique & filtres</h3>
+          <div class="muted-note">Données locales • export possible</div>
+        </div>
+
+        <div class="filter-row" style="margin-top:10px">
+          <label style="margin:0">
+            <span class="small">Filtrer</span><br/>
+            <select id="filterType">
+              <option value="all">Tous types</option>
+              <option value="intime">Intime</option>
+              <option value="connect">Connexion</option>
+              <option value="projet">Projet</option>
+              <option value="surprise">Surprise</option>
+            </select>
+          </label>
+
+          <label style="margin:0">
+            <span class="small">Depuis</span><br/>
+            <input type="date" id="fromDate" />
+          </label>
+
+          <label style="margin:0">
+            <span class="small">Jusqu'à</span><br/>
+            <input type="date" id="toDate" />
+          </label>
+
+          <div style="display:flex;gap:6px;align-items:end">
+            <button id="applyFilter" class="ghost">Appliquer</button>
+            <button id="resetFilter" class="ghost">Réinitialiser</button>
+          </div>
+        </div>
+
+        <div class="entries" id="entriesList" aria-live="polite" style="margin-top:10px">
+          <!-- entries injected here -->
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: stats, export, summary -->
+    <aside>
+      <div class="card">
+        <h3>Stats rapides</h3>
+        <div class="stats" id="statsRow">
+          <div class="stat">
+            <div class="small">Total entrées</div>
+            <div id="statTotal" style="font-weight:700;font-size:18px">0</div>
+          </div>
+          <div class="stat">
+            <div class="small">Rapports (intimes)</div>
+            <div id="statIntim" style="font-weight:700;font-size:18px">0</div>
+          </div>
+          <div class="stat">
+            <div class="small">Moyenne score</div>
+            <div id="statAvg" style="font-weight:700;font-size:18px">—</div>
+          </div>
+        </div>
+
+        <div style="height:10px"></div>
+        <div class="note small">
+          <div class="inline"><span class="note-emoji">🔒</span>Les données sont stockées localement sur votre appareil et ne quittent pas votre navigateur.</div>
+        </div>
+
+        <div style="height:10px"></div>
+        <div style="display:grid;gap:8px">
+          <button id="exportCSV">Exporter CSV</button>
+          <button id="exportJSON" class="ghost">Sauvegarder JSON</button>
+          <label class="pill" title="Restaurer une sauvegarde JSON">
+            Importer sauvegarde
+            <input id="importJSON" type="file" accept=".json" style="display:none" />
+          </label>
+          <button id="downloadBackup" class="ghost">Télécharger backup local</button>
+        </div>
+      </div>
+
+      <div style="height:12px"></div>
+
+      <div class="card">
+        <h3>Raccourcis</h3>
+        <div style="display:grid;gap:8px">
+          <button id="nextDateIdea" class="ghost">Générer idée rendez-vous</button>
+          <div class="small muted-note">Clique pour une idée à tester cette semaine.</div>
+          <button id="exportLastWeek" class="ghost">Exporter dernières 7j (CSV)</button>
+        </div>
+      </div>
+
+      <div style="height:12px"></div>
+
+      <div class="card">
+        <h3>Conseil du jour</h3>
+        <div class="muted-note">Testez une "non-attente" : 90 minutes sans écrans, puis partagez une chose improbable que vous avez vécue cette semaine.</div>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    <div class="small">Fichier local — pour l'intégrer dans un produit: héberge le fichier HTML dans ton ZIP ou fournis le HTML comme bonus</div>
+  </footer>
+</div>
+
+<script>
+/*
+  Tracker d'intimité — JS simple, rien d'externe.
+  Stocke dans localStorage sous la clé "ADeuX_Intimacy_v1"
+*/
+const STORAGE_KEY = 'ADeuX_Intimacy_v1';
+
+function uid(){ return 'id'+Math.random().toString(36).slice(2,9) }
+
+function readData(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  }catch(e){ console.error(e); return [] }
+}
+function writeData(data){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+function formatDate(d){
+  const dt = new Date(d);
+  if (isNaN(dt)) return '';
+  return dt.toLocaleDateString();
+}
+
+/* Resize image to keep storage reasonable */
+function fileToDataUrl(file, maxSize=900){
+  return new Promise((res, rej)=>{
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = ()=>{
+        const canvas = document.createElement('canvas');
+        const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img,0,0,canvas.width,canvas.height);
+        res(canvas.toDataURL('image/jpeg', 0.8));
+      };
+      img.onerror = rej;
+      img.src = e.target.result;
+    };
+    reader.onerror = rej;
+    reader.readAsDataURL(file);
+  });
+}
+
+/* UI elements */
+const entryForm = document.getElementById('entryForm');
+const entriesList = document.getElementById('entriesList');
+const statTotal = document.getElementById('statTotal');
+const statIntim = document.getElementById('statIntim');
+const statAvg = document.getElementById('statAvg');
+
+const filterType = document.getElementById('filterType');
+const fromDate = document.getElementById('fromDate');
+const toDate = document.getElementById('toDate');
+
+function renderEntries(filter={}){
+  const data = readData();
+  let list = data.slice().sort((a,b)=> new Date(b.date) - new Date(a.date));
+  if(filter.type && filter.type !== 'all') list = list.filter(e => e.type === filter.type);
+  if(filter.from) list = list.filter(e => new Date(e.date) >= new Date(filter.from));
+  if(filter.to) list = list.filter(e => new Date(e.date) <= new Date(filter.to));
+  entriesList.innerHTML = list.map(e => renderEntryHtml(e)).join('') || '<div class="muted-note">Aucune entrée pour ces filtres.</div>';
+  updateStats(data);
+}
+
+function renderEntryHtml(e){
+  const thumb = e.photo ? `<img class="thumb" src="${e.photo}" alt="photo" />` : `<div class="thumb" aria-hidden="true"></div>`;
+  const title = `${formatDate(e.date)} • ${typeLabel(e.type)}`;
+  const mood = e.mood || '';
+  const note = e.note ? `<div style="margin-top:6px">${escapeHtml(e.note)}</div>` : '';
+  return `
+    <div class="entry" data-id="${e.id}">
+      ${thumb}
+      <div class="entry-body">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-weight:700">${escapeHtml(title)}</div>
+            <div class="meta">
+              <div class="chip">${mood} • score ${e.score ?? '—'}</div>
+              <div class="chip">${escapeHtml(e.author || '')}</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button data-action="edit" class="ghost">Éditer</button>
+            <button data-action="delete" class="btn-danger">Suppr</button>
+          </div>
+        </div>
+        ${note}
+      </div>
+    </div>
+  `;
+}
+
+function typeLabel(k){
+  switch(k){
+    case 'intime': return 'Intime';
+    case 'connect': return 'Connexion';
+    case 'projet': return 'Projet';
+    case 'surprise': return 'Surprise';
+    default: return k;
+  }
+}
+
+function escapeHtml(str=''){
+  return String(str).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+}
+
+function updateStats(data){
+  const total = data.length;
+  const totalIntim = data.filter(d=>d.type==='intime').length;
+  const scores = data.map(d=>Number(d.score)).filter(n=>!isNaN(n));
+  const avg = scores.length ? (scores.reduce((a,b)=>a+b,0)/scores.length).toFixed(1) : '—';
+  statTotal.textContent = total;
+  statIntim.textContent = totalIntim;
+  statAvg.textContent = avg;
+}
+
+/* INIT render */
+renderEntries();
+
+entryForm.addEventListener('submit', async (ev)=>{
+  ev.preventDefault();
+  const date = document.getElementById('date').value || new Date().toISOString().slice(0,10);
+  const type = document.getElementById('type').value;
+  const mood = document.getElementById('mood').value;
+  const score = Number(document.getElementById('score').value) || 0;
+  const note = document.getElementById('note').value.trim();
+  const photoInput = document.getElementById('photo');
+  let photoData = null;
+  if(photoInput.files && photoInput.files[0]){
+    try{
+      photoData = await fileToDataUrl(photoInput.files[0], 900);
+    }catch(e){ console.error('photo err', e) }
+  }
+  const data = readData();
+  const entry = { id: uid(), date, type, mood, score, note, photo: photoData, createdAt: new Date().toISOString() };
+  data.push(entry);
+  writeData(data);
+  entryForm.reset();
+  document.getElementById('date').value = '';
+  renderEntries(getCurrentFilters());
+});
+
+/* Delegation for edit / delete */
+entriesList.addEventListener('click', async (ev)=>{
+  const btn = ev.target.closest('button');
+  if(!btn) return;
+  const entryEl = ev.target.closest('.entry');
+  const id = entryEl?.dataset.id;
+  if(btn.dataset.action === 'delete'){
+    if(!confirm('Supprimer cette entrée définitivement ?')) return;
+    const data = readData().filter(d=>d.id !== id);
+    writeData(data);
+    renderEntries(getCurrentFilters());
+    return;
+  }
+  if(btn.dataset.action === 'edit'){
+    const data = readData();
+    const e = data.find(x=>x.id===id);
+    if(!e) return alert('Entrée introuvable');
+    // simple edit: prefill form and delete old entry
+    document.getElementById('date').value = e.date;
+    document.getElementById('type').value = e.type;
+    document.getElementById('mood').value = e.mood || '😊';
+    document.getElementById('score').value = e.score ?? 0;
+    document.getElementById('note').value = e.note || '';
+    // remove old then re-add on submit
+    const newData = data.filter(x=>x.id!==id);
+    writeData(newData);
+    renderEntries(getCurrentFilters());
+  }
+});
+
+/* Quick buttons */
+document.getElementById('quickIntim').addEventListener('click', ()=>{
+  const today = new Date().toISOString().slice(0,10);
+  const data = readData();
+  data.push({ id: uid(), date: today, type:'intime', mood:'❤️', score:8, note:'Marqué via rapide', createdAt:new Date().toISOString() });
+  writeData(data);
+  renderEntries(getCurrentFilters());
+});
+
+document.getElementById('undoLast').addEventListener('click', ()=>{
+  const data = readData();
+  if(!data.length) return;
+  data.pop();
+  writeData(data);
+  renderEntries(getCurrentFilters());
+});
+
+document.getElementById('clearAll').addEventListener('click', ()=>{
+  if(!confirm('Supprimer toutes les données localement ? Cette action est irréversible.')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  renderEntries();
+});
+
+/* Filtering */
+document.getElementById('applyFilter').addEventListener('click', ()=>{
+  renderEntries(getCurrentFilters());
+});
+document.getElementById('resetFilter').addEventListener('click', ()=>{
+  filterType.value='all'; fromDate.value=''; toDate.value='';
+  renderEntries();
+});
+function getCurrentFilters(){
+  return { type: filterType.value, from: fromDate.value || null, to: toDate.value || null };
+}
+
+/* Export CSV / JSON */
+function toCSV(rows){
+  const headers = ['id','date','type','mood','score','note','createdAt'];
+  const esc = s => '"'+String(s ?? '').replaceAll('"','""')+'"';
+  const lines = [headers.join(',')];
+  rows.forEach(r => {
+    lines.push(headers.map(h=>esc(r[h] ?? '')).join(','));
+  });
+  return lines.join('\n');
+}
+
+document.getElementById('exportCSV').addEventListener('click', ()=>{
+  const data = readData();
+  if(!data.length) return alert('Aucune donnée à exporter.');
+  const csv = toCSV(data);
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'ADeuX_intimacy_export.csv'; a.click();
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById('exportJSON').addEventListener('click', ()=>{
+  const data = readData();
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'ADeuX_intimacy_backup.json'; a.click();
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById('importJSON').addEventListener('change', (ev)=>{
+  const f = ev.target.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try{
+      const imported = JSON.parse(e.target.result);
+      if(!Array.isArray(imported)) throw new Error('Format invalide');
+      const data = readData().concat(imported);
+      writeData(data);
+      renderEntries();
+      alert('Import terminé.');
+    }catch(err){ alert('Erreur d\\'import : ' + err.message) }
+  };
+  reader.readAsText(f);
+});
+
+/* Download backup (force save current JSON) */
+document.getElementById('downloadBackup').addEventListener('click', ()=>{
+  const data = readData();
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download='ADeuX_backup_'+new Date().toISOString().slice(0,10)+'.json'; a.click();
+  URL.revokeObjectURL(url);
+});
+
+/* Next date idea generator (simple) */
+const dateIdeas = [
+  'Pique-nique coucher de soleil',
+  'Atelier photo urbain (30 min chacun)',
+  'Soirée cocktails DIY',
+  'Chasse au trésor personnalisée',
+  'Atelier cuisine à thème',
+  'Film-quiz convivial',
+  'Balade matinale + café exotique',
+  'Création playlist “nous”',
+  'Mini-shooting maison (10 photos)',
+  'Nuit thématique cuisine d’un pays'
+];
+
+document.getElementById('nextDateIdea').addEventListener('click', ()=>{
+  const idea = dateIdeas[Math.floor(Math.random()*dateIdeas.length)];
+  alert('Idée de date : ' + idea);
+});
+
+/* Export last 7 days */
+document.getElementById('exportLastWeek').addEventListener('click', ()=>{
+  const data = readData();
+  const weekAgo = new Date(); weekAgo.setDate(weekAgo.getDate()-7);
+  const filtered = data.filter(d => new Date(d.date) >= weekAgo);
+  if(!filtered.length) return alert('Aucune entrée dans les 7 derniers jours.');
+  const csv = toCSV(filtered);
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'ADeuX_last7days.csv'; a.click();
+  URL.revokeObjectURL(url);
+});
+
+/* init: set date default to today */
+document.getElementById('date').value = new Date().toISOString().slice(0,10);
+
+/* render on load */
+renderEntries();
+</script>
+</body>
+</html>
